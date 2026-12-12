@@ -1,16 +1,27 @@
 
 import pymysql
+import streamlit as st
+from pathlib import Path
 
-# 修改为你自己的 MySQL 密码
+
+# 项目根目录
+BASE_DIR = Path(__file__).resolve().parent
+
+# 从 Streamlit Secrets 读取云数据库配置
 DB_CONFIG = {
-    "host": "localhost",
-    "port": 3306,
-    "user": "root",
-    "password": "填写你自己的密码",
-    "database": "enterprise_management",
+    "host": st.secrets["DB_HOST"],
+    "port": int(st.secrets["DB_PORT"]),
+    "user": st.secrets["DB_USER"],
+    "password": st.secrets["DB_PASSWORD"],
+    "database": st.secrets["DB_NAME"],
     "charset": "utf8mb4",
     "cursorclass": pymysql.cursors.DictCursor,
     "autocommit": False,
+
+    # TiDB TLS 证书验证
+    "ssl_ca": str(BASE_DIR / "tidb-ca.pem"),
+    "ssl_verify_cert": True,
+    "ssl_verify_identity": True,
 }
 
 
@@ -20,6 +31,7 @@ def get_connection():
 
 def test_connection():
     conn = None
+
     try:
         conn = get_connection()
 
@@ -35,9 +47,3 @@ def test_connection():
     finally:
         if conn:
             conn.close()
-
-
-# 单独运行 database.py 时执行测试
-if __name__ == "__main__":
-    success, message = test_connection()
-    print(message)
